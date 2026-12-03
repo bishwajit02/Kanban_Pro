@@ -7,11 +7,21 @@ import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
 
+// Sign-in popups must use an auth domain on the same site as the app, or
+// browsers that partition third-party storage break the flow. Firebase Hosting
+// serves the /__/auth handler on every domain it hosts, so on those domains we
+// use the current host; anywhere else (localhost) we fall back to the default.
+const HOSTED_DOMAINS = ["pinstack.xyz", "www.pinstack.xyz", "kanban-pro-f2f77.web.app", "kanban-pro-f2f77.firebaseapp.com"];
+const authDomain =
+  typeof window !== "undefined" && HOSTED_DOMAINS.includes(window.location.hostname)
+    ? window.location.hostname
+    : "kanban-pro-f2f77.firebaseapp.com";
+
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "AIzaSyACThF7GvDmucelqKnscPK7gFkRar_zWvA",
-  authDomain: "kanban-pro-f2f77.firebaseapp.com",
+  authDomain,
   projectId: "kanban-pro-f2f77",
   storageBucket: "kanban-pro-f2f77.firebasestorage.app",
   messagingSenderId: "4723102804",

@@ -60,7 +60,7 @@ const PROVIDERS = [
     /(^|\.)figma\.com$/.test(u.hostname) &&
     /^\/(file|design|proto|board)\//.test(u.pathname) && {
       provider: "Figma",
-      embedUrl: `https://www.figma.com/embed?embed_host=kanbanpro&url=${encodeURIComponent(u.href)}`,
+      embedUrl: `https://www.figma.com/embed?embed_host=pinstack&url=${encodeURIComponent(u.href)}`,
       aspect: 4 / 3,
     },
   (u) => {

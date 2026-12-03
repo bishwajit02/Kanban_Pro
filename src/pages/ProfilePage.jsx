@@ -3,6 +3,7 @@ import { doc, getDoc, setDoc } from "firebase/firestore";
 import { sendPasswordResetEmail, signOut } from "firebase/auth";
 import { FiCamera, FiCheckCircle, FiGithub, FiLogOut, FiMail, FiMonitor, FiMoon, FiSun } from "react-icons/fi";
 import { auth, db } from "../config/firebase";
+import { USER_QUOTA_BYTES, formatBytes, getUsage } from "../lib/ideas/assets";
 import { useTheme } from "../lib/theme";
 import { toast } from "../lib/toast";
 import { cn, readImageFile, safeUrl } from "../lib/utils";
@@ -33,6 +34,48 @@ const themeOptions = [
   { value: "dark", label: "Dark", icon: FiMoon },
   { value: "system", label: "System", icon: FiMonitor },
 ];
+
+/** Bytes of originals the user has uploaded, against their quota. */
+const StorageUsage = ({ uid }) => {
+  const [used, setUsed] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    getUsage(uid)
+      .then((bytes) => !cancelled && setUsed(bytes))
+      .catch(() => !cancelled && setUsed(-1));
+    return () => {
+      cancelled = true;
+    };
+  }, [uid]);
+
+  if (used === null) return <p className="text-sm text-surface-500">Loading…</p>;
+  if (used < 0) return <p className="text-sm text-surface-500">Couldn't load your storage usage.</p>;
+  const pct = Math.min(100, (used / USER_QUOTA_BYTES) * 100);
+  return (
+    <Card className="max-w-md p-4">
+      <div className="flex items-baseline justify-between text-sm">
+        <span className="font-medium text-surface-900 dark:text-surface-100">{formatBytes(used)} used</span>
+        <span className="text-surface-500">of {formatBytes(USER_QUOTA_BYTES)}</span>
+      </div>
+      <div
+        className="mt-3 h-2 overflow-hidden rounded-full bg-surface-100 dark:bg-surface-800"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(pct)}
+        aria-label="Storage used"
+      >
+        <div
+          className={cn("h-full rounded-full", pct >= 90 ? "bg-error-500" : "bg-primary-500")}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <p className="mt-3 text-xs text-surface-500">
+        Full-quality images, videos and files you upload to Ideas count here. Deleting them frees the space.
+      </p>
+    </Card>
+  );
+};
 
 /** Labelled settings row: description on the left, control on the right. */
 const Section = ({ title, description, children }) => (
@@ -196,7 +239,7 @@ const ProfilePage = ({ user }) => {
           </Card>
         </Section>
 
-        <Section title="Appearance" description="Choose how KanbanPro looks on this device.">
+        <Section title="Appearance" description="Choose how Pinstack looks on this device.">
           <div className="grid max-w-md grid-cols-3 gap-3">
             {themeOptions.map((opt) => (
               <button
@@ -216,6 +259,10 @@ const ProfilePage = ({ user }) => {
               </button>
             ))}
           </div>
+        </Section>
+
+        <Section title="Storage" description="Space used by the originals you've uploaded.">
+          <StorageUsage uid={user.uid} />
         </Section>
 
         <Section title="Keyboard shortcuts" description="Move faster without reaching for the mouse.">

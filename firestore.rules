@@ -31,6 +31,83 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
+    // ---- Upload quota ------------------------------------------------------------
+    // Keep in sync with src/lib/ideas/assets.js.
+    // MAX_ASSET_BYTES = 8 MiB (at most 9 chunks of 1,000,000 bytes)
+    // USER_QUOTA_BYTES = 100 MiB
+
+    function usagePath(uid) {
+      return /databases/$(database)/documents/usage/$(uid);
+    }
+
+    function assetPath(folderId, assetId) {
+      return /databases/$(database)/documents/ideaFolders/$(folderId)/assets/$(assetId);
+    }
+
+    function chunkPath(folderId, assetId, i) {
+      return /databases/$(database)/documents/ideaFolders/$(folderId)/assets/$(assetId)/chunks/$(string(i));
+    }
+
+    function validAssetMeta(d) {
+      return d.keys().hasOnly(['mime', 'name', 'size', 'chunks', 'uploaderUid', 'complete', 'createdAt'])
+        && d.mime is string && d.mime.size() <= 200
+        && d.name is string && d.name.size() <= 300
+        && d.size is int && d.size >= 0 && d.size <= 8388608
+        && d.chunks is int && d.chunks >= 1 && d.chunks <= 9
+        // chunks == ceil(size / 1,000,000), so the charged size covers every chunk.
+        && d.chunks * 1000000 >= d.size
+        && (d.chunks == 1 || (d.chunks - 1) * 1000000 < d.size);
+    }
+
+    // True when none of the asset's chunk documents exist after this write.
+    function chunksGone(folderId, assetId, n) {
+      return (n <= 0 || !existsAfter(chunkPath(folderId, assetId, 0)))
+        && (n <= 1 || !existsAfter(chunkPath(folderId, assetId, 1)))
+        && (n <= 2 || !existsAfter(chunkPath(folderId, assetId, 2)))
+        && (n <= 3 || !existsAfter(chunkPath(folderId, assetId, 3)))
+        && (n <= 4 || !existsAfter(chunkPath(folderId, assetId, 4)))
+        && (n <= 5 || !existsAfter(chunkPath(folderId, assetId, 5)))
+        && (n <= 6 || !existsAfter(chunkPath(folderId, assetId, 6)))
+        && (n <= 7 || !existsAfter(chunkPath(folderId, assetId, 7)))
+        && (n <= 8 || !existsAfter(chunkPath(folderId, assetId, 8)));
+    }
+
+    function validUsage(d) {
+      return d.keys().hasOnly(['bytes', 'lastFolder', 'lastAsset'])
+        && d.bytes is int && d.bytes >= 0
+        && d.lastFolder is string && d.lastAsset is string;
+    }
+
+    // usage/{uid}: bytes of originals the user uploaded. Every change must be
+    // matched by the asset named in lastFolder/lastAsset being created (charge,
+    // only by the user) or deleted (refund, by anyone allowed to delete it) in
+    // the same batch.
+    match /usage/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+
+      allow create: if signedIn() && request.auth.uid == uid
+        && validUsage(request.resource.data)
+        && !exists(assetPath(request.resource.data.lastFolder, request.resource.data.lastAsset))
+        && getAfter(assetPath(request.resource.data.lastFolder, request.resource.data.lastAsset)).data.uploaderUid == uid
+        && request.resource.data.bytes
+          == getAfter(assetPath(request.resource.data.lastFolder, request.resource.data.lastAsset)).data.size
+        && request.resource.data.bytes <= 104857600;
+
+      allow update: if signedIn()
+        && validUsage(request.resource.data)
+        && ((request.auth.uid == uid
+            && !exists(assetPath(request.resource.data.lastFolder, request.resource.data.lastAsset))
+            && getAfter(assetPath(request.resource.data.lastFolder, request.resource.data.lastAsset)).data.uploaderUid == uid
+            && request.resource.data.bytes == resource.data.bytes
+              + getAfter(assetPath(request.resource.data.lastFolder, request.resource.data.lastAsset)).data.size
+            && request.resource.data.bytes <= 104857600)
+          || (exists(assetPath(request.resource.data.lastFolder, request.resource.data.lastAsset))
+            && !existsAfter(assetPath(request.resource.data.lastFolder, request.resource.data.lastAsset))
+            && get(assetPath(request.resource.data.lastFolder, request.resource.data.lastAsset)).data.uploaderUid == uid
+            && request.resource.data.bytes == resource.data.bytes
+              - get(assetPath(request.resource.data.lastFolder, request.resource.data.lastAsset)).data.size));
+    }
+
     // ---- Ideas: folders, canvases and sharing ----------------------------------
 
     function folderDoc(folderId) {
@@ -172,13 +249,48 @@ service cloud.firestore {
       }
 
       // Full-quality originals, stored as byte chunks (see src/lib/ideas/assets.js).
+      // Each asset is charged to its uploader's usage/{uid} counter in the same
+      // batch that creates it, and refunded in the batch that deletes it.
       match /assets/{assetId} {
         allow read: if canRead(folderDoc(folderId));
-        allow create, update, delete: if canEdit(folderDoc(folderId));
+
+        allow create: if canEdit(folderDoc(folderId))
+          && validAssetMeta(request.resource.data)
+          && request.resource.data.uploaderUid == request.auth.uid
+          && request.resource.data.complete == false
+          // The usage write in this batch must name this asset, so one charge
+          // can't cover several equal-sized assets.
+          && getAfter(usagePath(request.auth.uid)).data.lastFolder == folderId
+          && getAfter(usagePath(request.auth.uid)).data.lastAsset == assetId
+          && getAfter(usagePath(request.auth.uid)).data.bytes
+            == (exists(usagePath(request.auth.uid)) ? get(usagePath(request.auth.uid)).data.bytes : 0)
+              + request.resource.data.size;
+
+        // The uploader flips `complete` once every chunk is written.
+        allow update: if canEdit(folderDoc(folderId))
+          && resource.data.uploaderUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['complete'])
+          && request.resource.data.complete == true;
+
+        // Chunks must be deleted first, so a refund never leaves bytes behind.
+        // Assets from before quotas (no uploaderUid) are never refunded.
+        allow delete: if canEdit(folderDoc(folderId))
+          && (!('uploaderUid' in resource.data) || chunksGone(folderId, assetId, resource.data.chunks));
 
         match /chunks/{chunkId} {
           allow read: if canRead(folderDoc(folderId));
-          allow create, update, delete: if canEdit(folderDoc(folderId));
+          // Only the uploader, only while the upload is in progress, only
+          // inside the size the quota was charged for.
+          allow create, update: if canEdit(folderDoc(folderId))
+            && exists(assetPath(folderId, assetId))
+            && get(assetPath(folderId, assetId)).data.uploaderUid == request.auth.uid
+            && get(assetPath(folderId, assetId)).data.complete == false
+            && chunkId.matches('^[0-8]$')
+            && int(chunkId) < get(assetPath(folderId, assetId)).data.chunks
+            && request.resource.data.keys().hasOnly(['data'])
+            && request.resource.data.data is bytes
+            && request.resource.data.data.size() <= 1000000;
+          allow delete: if canEdit(folderDoc(folderId));
         }
       }
     }

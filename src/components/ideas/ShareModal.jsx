@@ -73,7 +73,7 @@ const ShareModal = ({ isOpen, onClose, folder, user }) => {
   const mailto = (address) => {
     const subject = encodeURIComponent(`${user.displayName || user.email} shared “${folder.name}” with you`);
     const body = encodeURIComponent(
-      `I've shared the “${folder.name}” folder on KanbanPro with you as ${ROLES[members[address]]?.label || "a collaborator"}.\n\nOpen it here (sign in with ${address}):\n${link}`
+      `I've shared the “${folder.name}” folder on Pinstack with you as ${ROLES[members[address]]?.label || "a collaborator"}.\n\nOpen it here (sign in with ${address}):\n${link}`
     );
     return `mailto:${address}?subject=${subject}&body=${body}`;
   };

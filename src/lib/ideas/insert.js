@@ -6,7 +6,7 @@
 import { toast } from "../toast";
 import { newId } from "../utils";
 import { newItemId, putItem, touchCanvas, updateItem } from "./api";
-import { MAX_ASSET_BYTES, formatBytes, makeImageThumb, makeVideoThumb, prepareOriginal, uploadAsset } from "./assets";
+import { MAX_ASSET_BYTES, QuotaError, checkQuota, formatBytes, makeImageThumb, makeVideoThumb, prepareOriginal, uploadAsset } from "./assets";
 import { analyzeUrl, looksLikeUrl } from "./embeds";
 
 export const EMBED_HEADER = 32;
@@ -48,13 +48,18 @@ const uploadInBackground = (ctx, itemId, assetId, blob, name) => {
     .then(() => updateItem(ctx.folderId, ctx.canvasId, itemId, { assetReady: true }))
     .catch((err) => {
       console.error("Upload failed", err);
-      toast.error(`Couldn't upload ${name}. The preview is kept, but the original is missing.`);
+      toast.error(
+        err instanceof QuotaError
+          ? err.message
+          : `Couldn't upload ${name}. The preview is kept, but the original is missing.`
+      );
       updateItem(ctx.folderId, ctx.canvasId, itemId, { uploadFailed: true }).catch(() => {});
     });
 };
 
 export const insertImageFile = async (ctx, file, at) => {
   const original = await prepareOriginal(file);
+  await checkQuota(original.size);
   const thumb = await makeImageThumb(original);
   const [w, h] = fit(thumb.width, thumb.height, IMAGE_MAX);
   const assetId = newId();
@@ -79,6 +84,7 @@ const insertVideoFile = async (ctx, file, at) => {
       `${file.name} is ${formatBytes(file.size)}. Videos up to ${formatBytes(MAX_ASSET_BYTES)} can be uploaded — for longer ones, paste a YouTube, Vimeo or Loom link.`
     );
   }
+  await checkQuota(file.size);
   const thumb = await makeVideoThumb(file);
   const [w, h] = fit(thumb.width, thumb.height, MEDIA_WIDTH);
   const assetId = newId();
@@ -99,6 +105,7 @@ const insertOtherFile = async (ctx, file, at) => {
   if (file.size > MAX_ASSET_BYTES) {
     throw new Error(`${file.name} is larger than ${formatBytes(MAX_ASSET_BYTES)}.`);
   }
+  await checkQuota(file.size);
   const assetId = newId();
   const created = create(ctx, at, "file", 280, 76, {
     assetId,

@@ -1,6 +1,6 @@
-# KanbanPro — Solo Startup Plan
+# Pinstack — Solo Startup Plan
 
-> A complete operating plan for taking KanbanPro from a working app to a profitable one-person SaaS: product positioning, pricing, budget, architecture, cloud and deployment, server-side operations, security and distribution.
+> A complete operating plan for taking Pinstack from a working app to a profitable one-person SaaS: product positioning, pricing, budget, architecture, cloud and deployment, server-side operations, security and distribution.
 >
 > **Status of the product as of 25 Sep 2026:** Kanban board + table view, and Ideas (infinite PureRef-style canvases with embeds, full-quality originals and email-based sharing). React 19 + Vite + Tailwind 4 on Firebase (Auth + Firestore). Firestore rules have 63 passing emulator tests; the browser suite passes 21/21.
 >
@@ -56,14 +56,14 @@
 
 ### 2.2 Ideal customer profile (ICP)
 
-| Segment | Pain today | Why KanbanPro wins | Where they gather |
+| Segment | Pain today | Why Pinstack wins | Where they gather |
 |---|---|---|---|
 | **Concept and game artists** (primary) | PureRef is desktop-only and single-player; references live apart from the task list. | Browser PureRef with collaboration, next to the production board. | r/gamedev, r/conceptart, Polycount, ArtStation, Discord servers |
 | **Freelance designers** | Milanote is pricey for solo work; Trello and Notion are poor at visual references. | Cheaper, faster, and client sharing with commenter access. | Dribbble, Behance, r/graphic_design, Designer News |
 | **Video creators** | Video ideas, scripts and reference clips are spread across tools. | YouTube/Vimeo/Loom embeds on the canvas plus a production Kanban. | YouTube creator communities, X/Threads |
 | **Small studios** (secondary, later) | Pay for Miro plus Trello plus Dropbox. | One cheaper tool with roles per folder. | LinkedIn, agency Slack groups |
 
-**Positioning statement:** *For visual creatives who juggle references and deadlines, KanbanPro is the workspace where your moodboards and your task board live together. Unlike Milanote or Miro, it's fast, cheap, and treats images as first-class — light on the canvas, full quality on click.*
+**Positioning statement:** *For visual creatives who juggle references and deadlines, Pinstack is the workspace where your moodboards and your task board live together. Unlike Milanote or Miro, it's fast, cheap, and treats images as first-class — light on the canvas, full quality on click.*
 
 ### 2.3 Competitive landscape
 
@@ -79,7 +79,7 @@
 
 ### 2.4 Naming note
 
-"KanbanPro" is generic and likely crowded in trademarks and search results. Before you spend on branding, do a trademark search (USPTO TESS or your local office) and a domain check. Consider a distinctive name that fits the visual angle. Renaming later is expensive; renaming now costs one afternoon.
+**Done:** renamed to **Pinstack** (pinstack.xyz, registered at Namecheap). Still worth a trademark search (USPTO TESS or your local office) before spending on branding.
 
 ---
 
@@ -583,7 +583,7 @@ Settings for every function: `minInstances: 0` (costs nothing when idle), `maxIn
 | Loop | How it compounds | Build cost |
 |---|---|---|
 | **Collaboration invites** (exists) | Every shared folder brings new sign-ups; invite emails (§8.1) make it work reliably. | Small |
-| **Public read-only links + "Made with KanbanPro" badge** | Moodboards are shared with clients and on social media; every view is an ad. | Medium |
+| **Public read-only links + "Made with Pinstack" badge** | Moodboards are shared with clients and on social media; every view is an ad. | Medium |
 | **Browser extension "Send to canvas"** | Right-click any image or video → it lands on a canvas. PureRef users' #1 workflow. The Chrome Web Store is a discovery channel in its own right. | Medium |
 | **Template gallery (SEO)** | Public pages like "character design moodboard template" or "YouTube video planning board". Each is a landing page plus a one-click copy. | Medium |
 | **Comparison pages (SEO)** | "PureRef online", "Milanote alternative", "free moodboard maker", "Trello with moodboards". Honest comparisons rank and convert. | Small |

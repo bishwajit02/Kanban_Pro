@@ -1,4 +1,6 @@
-# KanbanPro 🚀
+# Pinstack 🚀
+
+**Live at [pinstack.xyz](https://pinstack.xyz)**
 
 A modern, high-performance, and visually stunning Kanban management system inspired by the simplicity of Notion and the power of Trello. Built for creators and developers who value speed, aesthetics, and organization.
 
@@ -72,8 +74,8 @@ Auto-create cards from GitHub Issues and send notifications to Slack channels wh
 1. **Clone the repository:**
 
    ```bash
-   git clone https://github.com/yourusername/kanban-pro.git
-   cd kanban-pro
+   git clone https://github.com/bishwajit02/Kanban_Pro.git
+   cd Kanban_Pro
    ```
 
 2. **Install dependencies:**
@@ -121,13 +123,36 @@ Everything lives in Firestore, so no paid Storage bucket is needed:
 - `ideaFolders/{id}` — name, owner, `members` (email → role) and `memberEmails`
 - `ideaFolderNames/{ownerUid}_{name}` — reserves a folder name so duplicates are rejected server-side
 - `ideaFolders/{id}/canvases/{id}/items|comments` — canvas content (thumbnails are stored inline)
-- `ideaFolders/{id}/assets/{id}/chunks/{n}` — full-quality originals split into ~900 KB chunks (max 25 MB per file)
+- `ideaFolders/{id}/assets/{id}/chunks/{n}` — full-quality originals split into 1 MB chunks (max 8 MB per file)
+- `usage/{uid}` — bytes each user has uploaded. Uploads are capped at **100 MB per user**; the rules charge the quota in the same write that creates an asset and refund it when the asset is deleted, so the limit can't be bypassed from the client. Limits live in `src/lib/ideas/assets.js` and `firestore.rules` — change both together.
+
+Run the quota rules tests (needs Java 11+): `npm run test:rules`.
+
+---
+
+## 🌐 Deployment (Firebase Hosting, free Spark plan)
+
+The app is served by Firebase Hosting from `dist/`. `firebase.json` adds the SPA rewrite, long-lived caching for hashed assets, and security headers (CSP, HSTS, `frame-ancestors 'none'`, etc.). The headers skip Firebase's reserved `/__/` paths so the sign-in handler keeps working.
+
+```bash
+firebase login              # once
+npm run deploy              # build + deploy hosting and Firestore rules
+```
+
+**Custom domain (pinstack.xyz):** Firebase console → Hosting → Add custom domain, then add the DNS records it shows. If DNS is on Cloudflare, set those records to **DNS only** (grey cloud).
+
+**Sign-in on the custom domain:** `src/config/firebase.js` uses the current host as `authDomain` on Firebase-hosted domains. For that to work:
+
+1. Firebase console → Authentication → Settings → Authorized domains: add `pinstack.xyz` (and `www.pinstack.xyz`).
+2. Google Cloud console → APIs & Services → Credentials → the Web OAuth client: add `https://pinstack.xyz/__/auth/handler` to Authorized redirect URIs.
+
+**If you add a new embed provider or external service,** add its origin to the Content-Security-Policy in `firebase.json`, or the browser will block it.
 
 ---
 
 ## 🎨 UI System
 
-KanbanPro uses a custom-built atomic design system located in `src/components/ui/`.
+Pinstack uses a custom-built atomic design system located in `src/components/ui/`.
 
 - **Button:** Variants (Primary, Secondary, Ghost, Error, Success)
 - **Input:** Icon support, error states, and high-contrast focus rings.

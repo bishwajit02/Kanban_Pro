@@ -25,7 +25,7 @@ const Logo = ({ to = "/board", className = "" }) => (
   <Link to={to} className={cn("flex items-center gap-2", className)}>
     <LogoMark />
     <span className="text-[15px] font-semibold tracking-tight text-surface-900 dark:text-surface-50">
-      Kanban<span className="text-primary-600 dark:text-primary-400">Pro</span>
+      Pin<span className="text-primary-600 dark:text-primary-400">stack</span>
     </span>
   </Link>
 );

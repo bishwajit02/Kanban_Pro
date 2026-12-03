@@ -8,6 +8,7 @@ import {
 } from "firebase/auth";
 import { FiCheck, FiEye, FiEyeOff, FiLock, FiMail, FiUser } from "react-icons/fi";
 import { FcGoogle } from "react-icons/fc";
+import { Link } from "react-router-dom";
 import { auth, googleProvider } from "../config/firebase";
 import { toast } from "../lib/toast";
 import { authErrorMessage } from "../lib/utils";
@@ -116,7 +117,7 @@ const LoginPage = () => {
         <div className="flex items-center gap-2">
           <LogoMark />
           <span className="text-[15px] font-semibold tracking-tight">
-            Kanban<span className="text-primary-600 dark:text-primary-400">Pro</span>
+            Pin<span className="text-primary-600 dark:text-primary-400">stack</span>
           </span>
         </div>
 
@@ -224,7 +225,7 @@ const LoginPage = () => {
           </form>
 
           <p className="mt-8 text-center text-sm text-surface-500">
-            {mode === "signin" ? "New to KanbanPro? " : mode === "signup" ? "Already have an account? " : "Remembered it? "}
+            {mode === "signin" ? "New to Pinstack? " : mode === "signup" ? "Already have an account? " : "Remembered it? "}
             <button
               type="button"
               onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
@@ -235,7 +236,15 @@ const LoginPage = () => {
           </p>
         </div>
 
-        <p className="text-center text-xs text-surface-400 lg:text-left">© {new Date().getFullYear()} KanbanPro</p>
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-surface-400 lg:justify-start">
+          <span>© {new Date().getFullYear()} Pinstack</span>
+          <Link to="/privacy" className="hover:text-surface-600 dark:hover:text-surface-300">
+            Privacy
+          </Link>
+          <Link to="/terms" className="hover:text-surface-600 dark:hover:text-surface-300">
+            Terms
+          </Link>
+        </div>
       </div>
 
       {/* Brand side */}

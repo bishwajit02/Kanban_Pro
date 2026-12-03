@@ -10,6 +10,7 @@ import Toaster from "./components/ui/Toaster";
 import BoardPage from "./pages/BoardPage";
 import CanvasPage from "./pages/CanvasPage";
 import IdeasPage from "./pages/IdeasPage";
+import LegalPage from "./pages/LegalPage";
 import LoginPage from "./pages/LoginPage";
 import ProfilePage from "./pages/ProfilePage";
 
@@ -65,6 +66,8 @@ const App = () => {
   return (
     <>
       <Routes>
+        <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+        <Route path="/terms" element={<LegalPage kind="terms" />} />
         <Route path="/login" element={user ? <Navigate to="/board" replace /> : <LoginPage />} />
         <Route element={<ProtectedLayout user={user} />}>
           <Route path="/board" element={<BoardPage user={user} />} />
